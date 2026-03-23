@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2 class="mb-4">Recent Transactions</h2>
+
+{% for tx in transactions %}
+<div class="card mobile-card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <div class="w-100">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <h5 class="card-title mb-0 
+                        {% if tx.type == 'income' %}text-success
+                        {% elif tx.type == 'transfer' %}text-info
+                        {% else %}text-danger{% endif %}">
+                        {% if tx.type == 'income' %}+{% endif %}
+                        {{ tx.total_amount }}
+                    </h5>
+                    
+                    <small class="text-muted fw-bold">
+                        {% if tx.type == 'income' %}<i class="bi bi-arrow-up-circle text-success"></i>
+                        {% elif tx.type == 'expense' %}<i class="bi bi-arrow-down-circle text-danger"></i>
+                        {% else %}<i class="bi bi-arrow-left-right text-info"></i>{% endif %}
+                        
+                        {{ tx.wallet.name if tx.wallet else 'No Wallet' }}
+                        {% if tx.type == 'transfer' and tx.to_wallet %}
+                            &rarr; {{ tx.to_wallet.name }}
+                        {% endif %}
+                    </small>
+                </div>
+
+                <p class="text-muted small mb-2 border-bottom pb-2">
+                    <i class="bi bi-calendar-event"></i> {{ tx.date.strftime('%Y-%m-%d') }} | 
+                    <i class="bi bi-geo-alt"></i> {{ tx.location.name if tx.location else 'Unknown Location' }} 
+                    <span class="text-secondary ms-1">({{ tx.items|length }} items)</span>
+                    {% if tx.attachments %}
+                    <span class="text-secondary ms-2" title="{{ tx.attachments|length }} attachment(s)">
+                        <i class="bi bi-paperclip fw-bold"></i> {{ tx.attachments|length }}
+                    </span>
+                    {% endif %}
+                </p>
+
+                <div class="d-flex flex-column gap-2 mb-3 mt-2">
+                    
+                    {% if tx.type != 'transfer' %}
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for item in tx.items %}
+                            {% if item.category %}
+                            <span class="badge bg-primary">
+                                <i class="bi bi-tag-fill"></i> {{ item.category.name }}
+                            </span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for item in tx.items %}
+                            {% if item.project %}
+                            <span class="badge bg-warning text-dark border border-warning">
+                                <i class="bi bi-folder2-open"></i> {{ item.project.name }}
+                            </span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for item in tx.items %}
+                            {% for tag in item.tags %}
+                            <span class="badge rounded-pill bg-light text-dark border border-secondary">
+                                <i class="bi bi-hash"></i>{{ tag.name }}
+                            </span>
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 border-top pt-3">
+            <a href="{{ url_for('budget.edit_transaction', tx_id=tx.id) }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-pencil-square"></i> Edit / Split
+            </a>
+            
+            <a href="{{ url_for('budget.delete_transaction', tx_id=tx.id) }}" 
+               class="btn btn-outline-danger btn-sm" 
+               onclick="return confirm('Are you sure you want to delete this?')">
+                <i class="bi bi-trash"></i>
+            </a>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">No transactions found. Add one!</div>
+{% endfor %}
+{% endblock %}

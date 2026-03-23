@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card mobile-card">
+            <div class="card-body">
+                <h3 class="card-title mb-4">Quick Add</h3>
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Transaction Type</label>
+                        <select name="type" id="type_select" class="form-select border-primary text-primary fw-bold">
+                            <option value="expense" selected>EXPENSE (-)</option>
+                            <option value="income">INCOME (+)</option>
+                            <option value="transfer">TRANSFER (A -> B)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Date</label>
+                        <input type="date" name="date" class="form-control form-control-lg" value="{{ today }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Amount</label>
+                        <input type="number" name="amount" class="form-control form-control-lg" placeholder="0.00" step="0.01" required autofocus>
+                    </div>
+
+                    <div class="mb-3" id="location_section">
+                        <label class="form-label">Location</label>
+                        <select name="location_id" class="form-select">
+                            <option value="">-- Select Location (Optional) --</option>
+                            {% for loc in locations %}
+                            <option value="{{ loc.id }}">{{ loc.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="category_section">
+                        <label class="form-label">Category</label>
+                        <select name="category_id" id="category_select" class="form-select form-select-lg">
+                            <option value="">-- Select Category --</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="wallet_section">
+                        <label class="form-label">Wallet (Source)</label>
+                        <select name="wallet_id" class="form-select form-select">
+                            {% for wallet in wallets %}
+                            <option value="{{ wallet.id }}" {% if wallet.id == default_wallet_id %} selected {% endif %}>
+                                {{ wallet.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="to_wallet_section" class="mb-3 d-none">
+                        <label class="form-label text-success">Target Wallet (Destination)</label>
+                        <select name="to_wallet_id" class="form-select border-success">
+                            <option value="">-- Select Target Wallet --</option>
+                            {% for w in wallets %}
+                            <option value="{{ w.id }}">{{ w.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4" id="attachment_section">
+                        <label class="form-label"><i class="bi bi-paperclip"></i> Attachment (Receipt)</label>
+                        <input type="file" name="attachment" class="form-control">
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">Save Transaction</button>
+                        <a href="{{ url_for('budget.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeSelect = document.getElementById('type_select');
+    const toWalletSection = document.getElementById('to_wallet_section');
+    const locationSection = document.getElementById('location_section');
+    const categorySection = document.getElementById('category_section');
+    
+    // Auto-select category based on location
+    const locationDefaults = {
+        {% for loc in locations %}
+            {% if loc.default_category_id %}
+            "{{ loc.id }}": "{{ loc.default_category_id }}"{% if not loop.last %},{% endif %}
+            {% endif %}
+        {% endfor %}
+    };
+
+    const locationSelect = document.querySelector('select[name="location_id"]');
+    const categorySelect = document.getElementById('category_select');
+
+    if (locationSelect && categorySelect) {
+        locationSelect.addEventListener('change', function() {
+            const catId = locationDefaults[this.value];
+            if (catId) categorySelect.value = catId;
+        });
+    }
+
+    // Handle Transaction Type changes
+    typeSelect.addEventListener('change', function() {
+        const type = this.value;
+
+        // Reset display
+        toWalletSection.classList.add('d-none');
+        locationSection.classList.remove('d-none');
+        categorySection.classList.remove('d-none');
+        
+        // Disable inputs to prevent submitting hidden data
+        locationSection.querySelector('select').disabled = false;
+        categorySection.querySelector('select').disabled = false;
+        toWalletSection.querySelector('select').disabled = true;
+
+        if (type === 'transfer') {
+            toWalletSection.classList.remove('d-none');
+            locationSection.classList.add('d-none');
+            categorySection.classList.add('d-none');
+            
+            locationSection.querySelector('select').disabled = true;
+            categorySection.querySelector('select').disabled = true;
+            toWalletSection.querySelector('select').disabled = false;
+            
+        } else if (type === 'income') {
+            categorySection.classList.add('d-none');
+            categorySection.querySelector('select').disabled = true;
+        }
+    });
+});
+</script>
+{% endblock %}

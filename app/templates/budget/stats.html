@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card mobile-card">
+    <div class="card-body">
+        <h3 class="card-title">Monthly Expenses by Category</h3>
+        
+        <div style="position: relative; height: 350px; width: 100%;">
+            <canvas id="myChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="card mobile-card mt-4">
+    <div class="card-body">
+        <h5>Wallet Balances</h5>
+        <table class="table">
+            {% for b in balances %}
+            <tr>
+                <td>{{ b.name }}</td>
+                <td class="text-end {% if b.amount < 0 %}text-danger{% else %}text-success{% endif %}">
+                    <strong>{{ b.amount|round(2) }}</strong>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+window.onload = function() {
+    try {
+        const ctx = document.getElementById('myChart').getContext('2d');
+        
+        const labels = {{ months | tojson if months else '["No data"]' }};
+        const categoryDatasets = {{ datasets | tojson if datasets else '[]' }};
+        const limitData = {{ limit_data | tojson if limit_data else '[]' }};
+
+        if (limitData.length > 0) {
+            categoryDatasets.push({
+                label: 'Total Limit',
+                data: limitData,
+                type: 'line',
+                borderColor: '#ff4d4d',
+                borderWidth: 3,
+                borderDash: [5, 5],
+                fill: false,
+                pointRadius: 2,
+                order: -1
+            });
+        }
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: categoryDatasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true }
+                },
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    } catch (error) {
+        console.error("Error drawing chart:", error);
+    }
+};
+</script>
+{% endblock %}

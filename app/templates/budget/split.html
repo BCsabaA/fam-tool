@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card mobile-card">
+    <div class="card-body">
+        <h3>Split Transaction</h3>
+        <p>Original Amount: <strong>{{ tx.total_amount }}</strong></p>
+        <hr>
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label">Amount to split off</label>
+                <input type="number" name="split_amount" class="form-control" step="0.01" required>
+                <div class="form-text">The original item will be reduced by this amount.</div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Category for the new item</label>
+                <select name="category_id" class="form-select">
+                    <option value="">-- Select Category --</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-success">Execute Split</button>
+                <a href="{{ url_for('budget.index') }}" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
